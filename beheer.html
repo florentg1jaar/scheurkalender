@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Beheer scheurkalender</title>
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--wall:#23466e;--wall2:#1c3a5c;--paper:#fbfbf7;--ink:#14161a;--soft:#6d6c64;--line:#dcdad0;--red:#d0142c;--ok:#1d7a46}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--wall),var(--wall2));color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+.btn{min-height:44px;padding:10px 18px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.main{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.danger{color:var(--red);border-color:#f0c4ca}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.panel{background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login .panel{width:min(92vw,380px);padding:28px 24px;display:grid;gap:14px}
+.login h1{margin:0;font-size:28px;line-height:1.1}
+.login p{margin:0;color:var(--soft)}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+label.f input,label.f textarea,label.f select{font-weight:400;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+.err{color:var(--red);font-size:14px;min-height:1.2em;margin:0}
+</style>
+<section class="login" id="loginView">
+  <form class="panel" id="loginForm">
+    <h1>Beheer scheurkalender</h1>
+    <p>Log in met je Supabase-account.</p>
+    <label class="f">E-mail<input type="email" id="email" autocomplete="username" required></label>
+    <label class="f">Wachtwoord<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn main" id="loginBtn">Inloggen</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</section>
+
+<style>
+.app{max-width:1200px;margin:0 auto;padding:24px max(4vw,14px) 60px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:18px}
+.top h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;flex:1}
+.top a{color:#fff}
+.warn{background:#fff4d6;color:#5a4300;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:15px}
+.warn b{color:#3d2d00}
+.warn.ok{background:#dff3e7;color:#174d2f}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.calp{padding:16px}
+.mhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.mhead h2{flex:1;margin:0 0 0 6px;font-size:22px}
+.mhead h2::first-letter{text-transform:uppercase}
+.nav{width:44px;height:44px;border:0;border-radius:50%;background:transparent;font-size:22px;cursor:pointer;color:var(--ink)}
+.nav:hover{background:#ebe9e0}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wk span{text-align:center;font-size:13px;color:var(--soft)}
+.cell{aspect-ratio:1;border:1.5px solid transparent;border-radius:8px;position:relative;overflow:hidden;background:#efeee7;color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.cell.out{visibility:hidden}
+.cell.before{opacity:.35;cursor:default}
+.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cell .n{position:absolute;left:3px;top:3px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:rgba(255,255,255,.92);font-size:11px;line-height:20px}
+.cell .marks{position:absolute;right:3px;bottom:3px;display:flex;gap:2px}
+.cell .marks i{font-style:normal;font-size:10px;font-weight:700;background:var(--ink);color:#fff;border-radius:6px;padding:0 4px;line-height:15px}
+.cell.missing{border-color:#e8a7b0;border-style:dashed}
+.cell.today{outline:2.5px solid var(--red);outline-offset:1px}
+.cell.sel{box-shadow:0 0 0 3px #2a6fdb}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin-top:12px}
+.legend i{font-style:normal;font-size:10px;font-weight:700;background:var(--ink);color:#fff;border-radius:6px;padding:0 4px}
+.bulk{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.bulk p{margin:0;font-size:14px;color:var(--soft)}
+</style>
+<style>
+.ed{padding:18px;display:grid;gap:14px}
+.ed h2{margin:0;font-size:22px}
+.ed h2::first-letter{text-transform:uppercase}
+.ed .hint{margin:-8px 0 0;font-size:14px;color:var(--soft)}
+.pv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:420px){.pv{grid-template-columns:minmax(0,1fr)}}
+.pv img{width:140px;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#efeee7;display:block}
+.pv .btns{display:flex;flex-wrap:wrap;gap:8px}
+.ed textarea{min-height:90px;resize:vertical}
+.ed textarea.hw{font-family:Caveat,cursive;font-size:24px;line-height:1.2}
+.ed audio{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{font-size:14px;color:var(--soft);margin:0}
+.status.good{color:var(--ok)}
+.status.bad{color:var(--red)}
+</style>
+<style>
+.inbox{margin-top:18px;padding:18px}
+.inbox h2{margin:0 0 10px;font-size:22px}
+.inbox ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inbox li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.inbox .meta{font-size:13px;color:var(--soft)}
+.inbox .q{font-size:14px;color:var(--soft)}
+.inbox .a{font-family:Caveat,cursive;font-size:24px;line-height:1.2;color:#1d2a52;overflow-wrap:anywhere}
+.inbox .empty{color:var(--soft);margin:0}
+</style>
+
+<div class="app" id="appView" hidden>
+  <div class="top">
+    <h1>Beheer scheurkalender</h1>
+    <a href="./" target="_blank" rel="noopener">Bekijk de kalender</a>
+    <button class="btn" id="logout">Uitloggen</button>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+  <div class="cols">
+    <div class="panel calp">
+      <div class="mhead"><h2 id="mtitle"></h2><button class="nav" id="prev" aria-label="Vorige maand">‹</button><button class="nav" id="next" aria-label="Volgende maand">›</button></div>
+      <div class="wk"><span>M</span><span>D</span><span>W</span><span>D</span><span>V</span><span>Z</span><span>Z</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span><i>B</i> briefje</span><span><i>T</i> tekst op foto</span><span><i>V</i> vraag</span><span><i>♪</i> spraak</span><span>Stippelrand: nog geen foto</span></div>
+      <div class="bulk">
+        <p>Veel foto's tegelijk: ze komen op de eerstvolgende dagen zonder foto, vanaf de gekozen dag, in de volgorde van de bestandsnamen.</p>
+        <div class="row"><label class="btn">Meerdere foto's kiezen<input type="file" id="bulk" accept="image/*" multiple></label><span class="status" id="bulkStatus"></span></div>
+      </div>
+    </div>
+    <form class="panel ed" id="ed">
+      <h2 id="edTitle"></h2>
+      <p class="hint" id="edHint"></p>
+      <div class="pv">
+        <img id="pvImg" alt="Foto van deze dag">
+        <div class="btns">
+          <label class="btn">Foto kiezen<input type="file" id="photoIn" accept="image/*"></label>
+          <button type="button" class="btn danger" id="photoDel">Foto weghalen</button>
+        </div>
+      </div>
+      <label class="f">Briefje op de achterkant<textarea id="note" class="hw" maxlength="400" placeholder="Wat wil je haar vandaag zeggen?"></textarea></label>
+      <label class="f">Tekst op de foto (kort)<input id="msg" maxlength="80" placeholder="Bijvoorbeeld: Gefeliciteerd schatje!"></label>
+      <label class="f">Vraag van de dag<input id="question" maxlength="200" placeholder="Optioneel"></label>
+      <label class="f">Versiering<select id="theme"><option value="">Gewoon</option><option value="bday">Verjaardag (roze, confetti)</option><option value="ny">Nieuwjaar (sterren, vuurwerk)</option><option value="feb8">8 februari (hartjes)</option></select></label>
+      <div class="f" style="display:grid;gap:6px;font-size:14px;font-weight:600">Spraakbericht
+        <audio id="aud" controls hidden></audio>
+        <div class="row"><label class="btn">Spraakmemo kiezen<input type="file" id="audIn" accept="audio/*"></label><button type="button" class="btn danger" id="audDel">Weghalen</button></div>
+      </div>
+      <div class="row"><button class="btn main" id="saveBtn">Opslaan</button><p class="status" id="edStatus" role="status"></p></div>
+    </form>
+  </div>
+  <section class="panel inbox">
+    <h2>Antwoorden en reacties van haar</h2>
+    <ul id="inbox"></ul>
+  </section>
+</div>
+
+<script>
+{
+const SB='https://pptlymodghgrtmhbjjcg.supabase.co';
+const KEY='sb_publishable_zGQguqP7pB0T3P5g39VPeQ_Wb0Ky2dp';
+const START=new Date(2026,11,6);
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=(d,o)=>new Intl.DateTimeFormat('nl-NL',o).format(d);
+const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+const addDays=(d,n)=>{const t=new Date(d);t.setDate(t.getDate()+n);return t};
+const pub=p=>p?SB+'/storage/v1/object/public/fotos/'+p:'';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+/* inloggen */
+let sess=null;try{sess=JSON.parse(ls.get('sb-sess')||'null')}catch(e){}
+function keep(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};ls.set('sb-sess',JSON.stringify(sess))}
+async function auth(grant,body){const r=await fetch(SB+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||'Inloggen mislukt');keep(j)}
+async function token(){if(!sess)throw new Error('login');if(Date.now()>sess.exp){try{await auth('refresh_token',{refresh_token:sess.rt})}catch(e){logout();throw e}}return sess.at}
+async function api(path,opt={}){const t=await token();const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+t,...(opt.headers||{})}});
+  if(r.status===401){logout();throw new Error('Opnieuw inloggen')}if(!r.ok){const tx=await r.text();throw new Error(tx||r.status)}return r}
+function logout(){sess=null;ls.set('sb-sess',null);$('appView').hidden=true;$('loginView').hidden=false}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginErr').textContent='';
+  try{await auth('password',{email:$('email').value.trim(),password:$('pw').value});$('pw').value='';start()}
+  catch(err){$('loginErr').textContent=/invalid/i.test(err.message)?'E-mail of wachtwoord klopt niet.':err.message}
+  finally{$('loginBtn').disabled=false}});
+$('logout').addEventListener('click',logout);
+
+/* gegevens */
+let DAYS={},sel=today(),month=new Date(today().getFullYear(),today().getMonth(),1);
+if(sel<START){sel=new Date(START);month=new Date(START.getFullYear(),START.getMonth(),1)}
+async function loadDays(){const r=await api('/rest/v1/days?select=*&order=day');DAYS={};for(const x of await r.json())DAYS[x.day]=x}
+async function loadInbox(){
+  const [a,re]=await Promise.all([api('/rest/v1/answers?select=*&order=created_at.desc&limit=100'),api('/rest/v1/reactions?select=*&order=created_at.desc&limit=100')]);
+  const items=[...(await a.json()).map(x=>({...x,k:'a'})),...(await re.json()).map(x=>({...x,k:'r'}))].sort((p,q)=>q.created_at.localeCompare(p.created_at));
+  const ul=$('inbox');ul.textContent='';
+  if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='Nog niets ontvangen.';ul.append(p);return}
+  for(const it of items){const li=document.createElement('li');
+    const m=document.createElement('span');m.className='meta';
+    m.textContent=(it.k==='a'?'Antwoord':'Reactie ♥')+' · blaadje van '+fmt(parse(it.day),{day:'numeric',month:'long'})+' · '+fmt(new Date(it.created_at),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    li.append(m);
+    if(it.k==='a'&&DAYS[it.day]&&DAYS[it.day].question){const q=document.createElement('span');q.className='q';q.textContent='Vraag: '+DAYS[it.day].question;li.append(q)}
+    const t=it.k==='a'?it.answer:it.message;if(t){const b=document.createElement('span');b.className='a';b.textContent=t;li.append(b)}
+    ul.append(li)}
+}
+
+/* waarschuwing */
+function warn(){const t=today(),miss=[];for(let i=0;i<7;i++){const d=addDays(t,i);if(d>=START&&!(DAYS[ymd(d)]&&DAYS[ymd(d)].photo_path))miss.push(d)}
+  const w=$('warn');w.textContent='';w.classList.toggle('ok',!miss.length);
+  if(!miss.length){w.textContent='De komende 7 dagen hebben allemaal een foto.';return}
+  const b=document.createElement('b');b.textContent='Nog geen foto voor: ';w.append(b,miss.map(d=>fmt(d,{weekday:'short',day:'numeric',month:'short'})).join(', '),'. Zonder foto ziet ze een roze hartje.')}
+
+/* kalender */
+function draw(){
+  $('mtitle').textContent=fmt(month,{month:'long',year:'numeric'});
+  const g=$('grid');g.textContent='';const y=month.getFullYear(),mo=month.getMonth(),t=ymd(today());
+  const lead=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
+  for(let i=0;i<lead;i++){const e=document.createElement('div');e.className='cell out';g.append(e)}
+  for(let i=1;i<=n;i++){const d=new Date(y,mo,i),k=ymd(d),x=DAYS[k]||{};const b=document.createElement('button');b.type='button';b.className='cell';
+    if(d<START){b.classList.add('before');b.disabled=true}
+    if(x.photo_path){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src=pub(x.photo_path);b.append(im)}else if(d>=START)b.classList.add('missing');
+    const s=document.createElement('span');s.className='n';s.textContent=i;b.append(s);
+    const mk=document.createElement('span');mk.className='marks';
+    for(const [f,l] of [['note','B'],['msg','T'],['question','V'],['audio_path','♪']])if(x[f]){const e=document.createElement('i');e.textContent=l;mk.append(e)}
+    b.append(mk);b.setAttribute('aria-label',fmt(d,{day:'numeric',month:'long'}));
+    if(k===t)b.classList.add('today');if(k===ymd(sel))b.classList.add('sel');
+    b.addEventListener('click',()=>{sel=d;draw();fill()});g.append(b)}
+}
+$('prev').addEventListener('click',()=>{month.setMonth(month.getMonth()-1);draw()});
+$('next').addEventListener('click',()=>{month.setMonth(month.getMonth()+1);draw()});
+
+/* bewerken */
+let newPhoto=null,newAudio=null,dropPhoto=false,dropAudio=false,pvURL=null;
+const EMPTY='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40"><rect width="30" height="40" fill="#efeee7"/><text x="15" y="24" font-size="7" text-anchor="middle" fill="#999" font-family="sans-serif">geen foto</text></svg>');
+function fill(){const k=ymd(sel),x=DAYS[k]||{};newPhoto=newAudio=null;dropPhoto=dropAudio=false;
+  $('edTitle').textContent=fmt(sel,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const left=Math.round((sel-today())/864e5);
+  $('edHint').textContent=left>0?'Ze ziet dit over '+left+(left===1?' dag.':' dagen.'):left===0?'Dit is het blaadje van vandaag.':'Deze dag is al geweest.';
+  $('pvImg').src=x.photo_path?pub(x.photo_path):EMPTY;$('photoDel').hidden=!x.photo_path;
+  $('note').value=x.note||'';$('msg').value=x.msg||'';$('question').value=x.question||'';$('theme').value=x.theme||'';
+  $('aud').hidden=!x.audio_path;if(x.audio_path)$('aud').src=pub(x.audio_path);else $('aud').removeAttribute('src');$('audDel').hidden=!x.audio_path;
+  status('')}
+function status(t,c){const s=$('edStatus');s.textContent=t;s.className='status'+(c?' '+c:'')}
+$('photoIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;newPhoto=f;dropPhoto=false;if(pvURL)URL.revokeObjectURL(pvURL);pvURL=URL.createObjectURL(f);$('pvImg').src=pvURL;$('photoDel').hidden=false;status('Nieuwe foto gekozen. Klik op Opslaan.');e.target.value=''});
+$('photoDel').addEventListener('click',()=>{newPhoto=null;dropPhoto=true;$('pvImg').src=EMPTY;$('photoDel').hidden=true;status('Foto wordt weggehaald als je opslaat.')});
+$('audIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;newAudio=f;dropAudio=false;$('aud').src=URL.createObjectURL(f);$('aud').hidden=false;$('audDel').hidden=false;status('Spraakmemo gekozen. Klik op Opslaan.');e.target.value=''});
+$('audDel').addEventListener('click',()=>{newAudio=null;dropAudio=true;$('aud').hidden=true;$('audDel').hidden=true;status('Spraakbericht wordt weggehaald als je opslaat.')});
+
+function shrink(file){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const max=1600,s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?res(b):rej(new Error('Kon de foto niet verwerken')),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Deze foto kan de browser niet openen. Probeer een JPG of open hem in Safari.'))};im.src=u})}
+const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+async function upload(blob,folder,ext,type){const p=folder+'/'+rid()+'.'+ext;
+  await api('/storage/v1/object/fotos/'+p,{method:'POST',headers:{'Content-Type':type,'cache-control':'31536000'},body:blob});return p}
+async function removeFile(p){if(!p)return;try{await api('/storage/v1/object/fotos/'+p,{method:'DELETE'})}catch(e){}}
+async function saveRow(row){
+  const empty=!row.photo_path&&!row.note&&!row.msg&&!row.question&&!row.audio_path&&!row.theme;
+  if(empty){await api('/rest/v1/days?day=eq.'+row.day,{method:'DELETE'});delete DAYS[row.day];return}
+  const r=await api('/rest/v1/days?on_conflict=day',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({...row,updated_at:new Date().toISOString()})});
+  const [x]=await r.json();DAYS[row.day]=x}
+$('ed').addEventListener('submit',async e=>{e.preventDefault();const k=ymd(sel),old=DAYS[k]||{};$('saveBtn').disabled=true;
+  try{let photo=old.photo_path||null,audio=old.audio_path||null;
+    if(newPhoto){status('Foto uploaden…');photo=await upload(await shrink(newPhoto),'p','jpg','image/jpeg')}else if(dropPhoto)photo=null;
+    if(newAudio){status('Spraakmemo uploaden…');const ext=(newAudio.name.split('.').pop()||'m4a').toLowerCase().replace(/[^a-z0-9]/g,'')||'m4a';audio=await upload(newAudio,'a',ext,newAudio.type||'audio/mp4')}else if(dropAudio)audio=null;
+    status('Opslaan…');
+    await saveRow({day:k,photo_path:photo,note:$('note').value.trim()||null,msg:$('msg').value.trim()||null,question:$('question').value.trim()||null,audio_path:audio,theme:$('theme').value||null});
+    if(old.photo_path&&old.photo_path!==photo)removeFile(old.photo_path);
+    if(old.audio_path&&old.audio_path!==audio)removeFile(old.audio_path);
+    newPhoto=newAudio=null;dropPhoto=dropAudio=false;draw();warn();status('Opgeslagen ✓','good');
+  }catch(err){status('Opslaan lukte niet: '+err.message,'bad')}finally{$('saveBtn').disabled=false}});
+
+/* meerdere foto's */
+$('bulk').addEventListener('change',async e=>{const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';if(!files.length)return;
+  const st=$('bulkStatus');let d=new Date(sel<START?START:sel),done=0;
+  try{for(const f of files){while(DAYS[ymd(d)]&&DAYS[ymd(d)].photo_path)d=addDays(d,1);
+      st.textContent=`Foto ${done+1} van ${files.length} → ${fmt(d,{day:'numeric',month:'short'})}…`;
+      const p=await upload(await shrink(f),'p','jpg','image/jpeg');const old=DAYS[ymd(d)]||{};
+      await saveRow({day:ymd(d),photo_path:p,note:old.note||null,msg:old.msg||null,question:old.question||null,audio_path:old.audio_path||null,theme:old.theme||null});
+      done++;d=addDays(d,1);draw()}
+    st.textContent=`Klaar: ${done} foto's geplaatst ✓`}
+  catch(err){st.textContent=`Gestopt na ${done} foto's: ${err.message}`}
+  warn();fill()});
+
+async function start(){$('loginView').hidden=true;$('appView').hidden=false;
+  try{await loadDays()}catch(e){if(!sess)return;$('warn').textContent='Kon de gegevens niet ophalen: '+e.message}
+  draw();fill();warn();loadInbox().catch(()=>{})}
+if(sess)start();
+}
+</script>
+</body>
+</html>
