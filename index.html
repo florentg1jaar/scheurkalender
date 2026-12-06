@@ -123,12 +123,16 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 <audio id="audio" preload="none"></audio>
 
 <style>
-.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding-top:40px;padding-bottom:0;min-height:84px}
+.count{display:block;width:max-content;max-width:92vw;margin:34px auto 0;background:#14161a;color:#fff;font-size:15px;font-weight:600;padding:8px 16px;border-radius:99px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.count b{color:#ffd23f}
+.count[hidden]{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding-top:24px;padding-bottom:0;min-height:84px}
 .actions .btn{background:rgba(255,255,255,.1)}
 .actions .btn.main{background:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#fff;color:var(--dark);padding:10px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14px;max-width:min(92vw,420px);text-align:center}
 .toast[hidden]{display:none}
 </style>
+<div class="count" id="count" hidden></div>
 <div class="actions band" id="actions">
   <button class="btn main" id="nextsheet" hidden></button>
   <button class="btn" id="readnote" hidden>Lees briefje</button>
@@ -340,6 +344,8 @@ function render(){
   const hearts=m&&inf.theme!=='ny';
   $('hearts').innerHTML=hearts?Array.from({length:14},(_,i)=>`<span style="left:${4+i*7}%;animation-delay:${1+(i%5)*.35}s;font-size:${16+(i*7)%16}px">♥</span>`).join(''):'';
   const showActs=mode==='photo';
+  const cl=diff(FEB8,day()),cnt=$('count');cnt.hidden=!(showActs&&cl>0);
+  if(showActs&&cl>0){cnt.textContent='';const b=document.createElement('b');b.textContent=cl===1?'Morgen':'Nog '+cl+' dagen';cnt.append(b,cl===1?' is het 8 februari':' tot 8 februari')}
   const rest=pending().length;
   $('nextsheet').hidden=!(showActs&&rest);$('nextsheet').textContent=rest===1?'Volgend blaadje':'Volgend blaadje (nog '+rest+')';
   $('readnote').hidden=!(showActs&&inf.note);
