@@ -78,6 +78,8 @@ label.f input,label.f textarea,label.f select{font-weight:400;font-size:16px;pad
 .legend i{font-style:normal;font-size:10px;font-weight:700;background:var(--ink);color:#fff;border-radius:6px;padding:0 4px}
 .bulk{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
 .bulk p{margin:0;font-size:14px;color:var(--soft)}
+.rnd{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;min-height:44px}
+.rnd input{width:22px;height:22px;accent-color:var(--ink)}
 </style>
 <style>
 .ed{padding:18px;display:grid;gap:14px}
@@ -121,7 +123,8 @@ label.f input,label.f textarea,label.f select{font-weight:400;font-size:16px;pad
       <div class="grid" id="grid"></div>
       <div class="legend"><span><i>B</i> briefje</span><span><i>T</i> tekst op foto</span><span><i>V</i> vraag</span><span><i>♪</i> spraak</span><span>Stippelrand: nog geen foto</span></div>
       <div class="bulk">
-        <p>Veel foto's tegelijk: ze komen op de eerstvolgende dagen zonder foto, vanaf de gekozen dag, in de volgorde van de bestandsnamen.</p>
+        <p>Veel foto's tegelijk: ze komen op de eerstvolgende dagen zonder foto, vanaf de dag die je hebt aangeklikt. Dagen die al een foto hebben, worden overgeslagen.</p>
+        <label class="rnd"><input type="checkbox" id="shuffle" checked> In willekeurige volgorde</label>
         <div class="row"><label class="btn">Meerdere foto's kiezen<input type="file" id="bulk" accept="image/*" multiple></label><span class="status" id="bulkStatus"></span></div>
       </div>
     </div>
@@ -269,9 +272,10 @@ $('ed').addEventListener('submit',async e=>{e.preventDefault();const k=ymd(sel),
 
 /* meerdere foto's */
 $('bulk').addEventListener('change',async e=>{const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';if(!files.length)return;
+  if($('shuffle').checked)for(let i=files.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[files[i],files[j]]=[files[j],files[i]]}
   const st=$('bulkStatus');let d=new Date(sel<START?START:sel),done=0;
   try{for(const f of files){while(DAYS[ymd(d)]&&DAYS[ymd(d)].photo_path)d=addDays(d,1);
-      st.textContent=`Foto ${done+1} van ${files.length} → ${fmt(d,{day:'numeric',month:'short'})}…`;
+      st.textContent=`Foto ${done+1} van ${files.length} → ${fmt(d,{day:'numeric',month:'short'})}… Laat dit scherm open.`;
       const p=await upload(await shrink(f),'p','jpg','image/jpeg');const old=DAYS[ymd(d)]||{};
       await saveRow({day:ymd(d),photo_path:p,note:old.note||null,msg:old.msg||null,question:old.question||null,audio_path:old.audio_path||null,theme:old.theme||null});
       done++;d=addDays(d,1);draw()}
