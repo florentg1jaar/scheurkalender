@@ -265,7 +265,7 @@ const torn=d=>!!store.get('tear-'+ymd(d));
 const NOPHOTO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd1dc"/><stop offset="1" stop-color="#ff8fab"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><text x="150" y="215" font-size="90" text-anchor="middle" fill="#fff">♥</text></svg>');
 const photoFor=d=>custom[ymd(d)]||info(d).photo||NOPHOTO;
 function setImg(el,src){el.onerror=()=>{el.onerror=null;el.src=NOPHOTO};el.src=src}
-function msgFor(d){const left=diff(FEB8,d);if(info(d).msg)return info(d).msg;if(ymd(d)==='2027-01-08')return 'Nog maar een maand!';if(left===7)return 'Nog maar een week!';if(left===1)return 'Morgen is het zover!';return ''}
+function msgFor(d){return info(d).msg||''}
 if(!store.get('first'))store.set('first',ymd(realToday()));
 const first=()=>parse(store.get('first'))||realToday();
 function pending(){const out=[],end=day();for(let t=new Date(Math.max(START,first()));t<=end;t=addDays(t,1))if(!torn(t))out.push(t);return out}
